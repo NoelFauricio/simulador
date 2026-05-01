@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Planificación de Procesos</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0a0e1a;
+  --surface:#111827;
+  --surface2:#1a2235;
+  --border:#1e2d45;
+  --accent:#00d4ff;
+  --accent2:#7c3aed;
+  --accent3:#10b981;
+  --warn:#f59e0b;
+  --danger:#ef4444;
+  --text:#e2e8f0;
+  --muted:#64748b;
+  --font:'Syne',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+
+/* HEADER */
+.header{padding:1.5rem 2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;}
+.header-logo{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.header-logo svg{width:20px;height:20px;fill:var(--bg);}
+.header h1{font-size:1.25rem;font-weight:800;letter-spacing:-0.02em;}
+.header span{font-size:0.75rem;color:var(--muted);margin-left:auto;font-family:var(--mono);}
+
+/* LAYOUT */
+.app{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 65px);}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem;display:flex;flex-direction:column;gap:1.5rem;}
+.main{padding:1.5rem;display:flex;flex-direction:column;gap:1.5rem;}
+
+/* SIDEBAR SECTIONS */
+.s-title{font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:0.75rem;}
+
+/* ALGO SELECTOR */
+.algo-btn{width:100%;padding:0.6rem 0.9rem;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:var(--font);font-size:0.85rem;cursor:pointer;text-align:left;transition:all 0.2s;margin-bottom:0.4rem;display:flex;align-items:center;gap:0.6rem;}
+.algo-btn:hover{border-color:var(--accent);color:var(--text);}
+.algo-btn.active{background:rgba(0,212,255,0.08);border-color:var(--accent);color:var(--accent);font-weight:600;}
+.algo-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0;}
+
+/* PROCESS FORM */
+.form-group{margin-bottom:0.75rem;}
+.form-group label{display:block;font-size:0.75rem;color:var(--muted);margin-bottom:0.3rem;font-family:var(--mono);}
+.form-group input,.form-group select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.7rem;color:var(--text);font-family:var(--mono);font-size:0.8rem;outline:none;transition:border-color 0.2s;}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;}
+
+.btn{padding:0.5rem 1rem;border-radius:7px;border:none;font-family:var(--font);font-weight:600;font-size:0.8rem;cursor:pointer;transition:all 0.2s;}
+.btn-add{background:rgba(0,212,255,0.1);color:var(--accent);border:1px solid rgba(0,212,255,0.3);width:100%;}
+.btn-add:hover{background:rgba(0,212,255,0.2);}
+.btn-run{background:var(--accent);color:var(--bg);width:100%;padding:0.65rem;}
+.btn-run:hover{opacity:0.9;transform:translateY(-1px);}
+.btn-reset{background:rgba(239,68,68,0.1);color:var(--danger);border:1px solid rgba(239,68,68,0.3);width:100%;margin-top:0.4rem;}
+.btn-reset:hover{background:rgba(239,68,68,0.2);}
+
+/* PROCESS LIST */
+.proc-list{display:flex;flex-direction:column;gap:0.4rem;max-height:180px;overflow-y:auto;}
+.proc-item{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:0.5rem 0.7rem;display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;}
+.proc-color{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.proc-info{flex:1;font-family:var(--mono);}
+.proc-name{font-weight:600;color:var(--text);}
+.proc-meta{color:var(--muted);font-size:0.7rem;}
+.proc-del{background:none;border:none;color:var(--muted);cursor:pointer;padding:2px 4px;border-radius:3px;font-size:0.75rem;}
+.proc-del:hover{color:var(--danger);}
+
+/* MAIN PANELS */
+.panel-title{font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:1rem;}
+
+/* STATE BOARD */
+.state-board{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;}
+.states-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0.75rem;}
+.state-col{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.75rem;min-height:160px;}
+.state-col-title{font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.6rem;padding-bottom:0.4rem;border-bottom:1px solid var(--border);}
+.state-col.new .state-col-title{color:#94a3b8;}
+.state-col.ready .state-col-title{color:var(--warn);}
+.state-col.running .state-col-title{color:var(--accent3);}
+.state-col.waiting .state-col-title{color:var(--accent2);}
+.state-col.terminated .state-col-title{color:var(--muted);}
+.proc-card{border-radius:6px;padding:0.4rem 0.6rem;margin-bottom:0.4rem;font-size:0.75rem;font-family:var(--mono);transition:all 0.4s;animation:slideIn 0.3s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.proc-card.running-card{box-shadow:0 0 12px rgba(16,185,129,0.4);animation:pulse 1s infinite alternate,slideIn 0.3s ease;}
+@keyframes pulse{from{box-shadow:0 0 8px rgba(16,185,129,0.3);}to{box-shadow:0 0 18px rgba(16,185,129,0.7);}}
+
+/* GANTT */
+.gantt-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;overflow-x:auto;}
+.gantt-chart{display:flex;gap:2px;min-width:max-content;margin-bottom:0.5rem;}
+.gantt-block{height:44px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;font-family:var(--mono);transition:width 0.3s ease;min-width:32px;}
+.gantt-block.idle{background:var(--surface2);color:var(--muted);border:1px dashed var(--border);}
+.gantt-ticks{display:flex;gap:2px;min-width:max-content;}
+.gantt-tick{font-size:0.65rem;color:var(--muted);font-family:var(--mono);text-align:left;}
+
+/* LOG */
+.log-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;max-height:200px;overflow-y:auto;}
+.log-entry{font-size:0.75rem;font-family:var(--mono);padding:0.25rem 0;border-bottom:1px solid var(--border);display:flex;gap:0.75rem;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.log-time{color:var(--accent);min-width:40px;}
+.log-msg{color:var(--text);}
+.log-msg.run{color:var(--accent3);}
+.log-msg.wait{color:var(--warn);}
+.log-msg.done{color:var(--muted);}
+
+/* METRICS */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;}
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;}
+.metric-label{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.4rem;}
+.metric-val{font-size:1.5rem;font-weight:800;font-family:var(--mono);}
+.metric-val.blue{color:var(--accent);}
+.metric-val.green{color:var(--accent3);}
+.metric-val.amber{color:var(--warn);}
+.metric-val.purple{color:#a78bfa;}
+
+/* STEP CONTROLS */
+.controls{display:flex;gap:0.75rem;align-items:center;}
+.ctrl-btn{padding:0.5rem 1.2rem;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font);font-weight:600;font-size:0.8rem;cursor:pointer;transition:all 0.2s;}
+.ctrl-btn:hover{border-color:var(--accent);color:var(--accent);}
+.ctrl-btn:disabled{opacity:0.3;cursor:not-allowed;}
+.ctrl-btn.primary{background:rgba(0,212,255,0.1);border-color:var(--accent);color:var(--accent);}
+.step-info{font-family:var(--mono);font-size:0.8rem;color:var(--muted);margin-left:auto;}
+.speed-wrap{display:flex;align-items:center;gap:0.5rem;font-size:0.75rem;color:var(--muted);}
+.speed-wrap input{width:80px;accent-color:var(--accent);}
+
+/* ALGO INFO */
+.algo-info{background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.15);border-radius:10px;padding:1rem;font-size:0.8rem;color:var(--muted);line-height:1.6;}
+.algo-info strong{color:var(--accent);font-weight:600;}
+
+/* DETAIL TABLE */
+.detail-table{width:100%;border-collapse:collapse;font-size:0.78rem;font-family:var(--mono);}
+.detail-table th{background:var(--surface2);color:var(--muted);padding:0.5rem 0.75rem;text-align:left;font-weight:600;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);}
+.detail-table td{padding:0.5rem 0.75rem;border-bottom:1px solid var(--border);color:var(--text);}
+.detail-table tr:hover td{background:var(--surface2);}
+.badge{display:inline-block;padding:0.2rem 0.5rem;border-radius:4px;font-size:0.65rem;font-weight:600;}
+
+.empty-msg{color:var(--muted);font-size:0.8rem;text-align:center;padding:1.5rem;font-family:var(--mono);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+  </div>
+  <h1>Simulador de Planificación de Procesos</h1>
+  <span>Sistemas Operativos II — UMG 2026</span>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div>
+      <div class="s-title">Algoritmo</div>
+      <button class="algo-btn active" onclick="setAlgo('fcfs')"><span class="algo-dot"></span>FCFS — Primero en llegar</button>
+      <button class="algo-btn" onclick="setAlgo('sjf')"><span class="algo-dot"></span>SJF — Más corto primero</button>
+      <button class="algo-btn" onclick="setAlgo('rr')"><span class="algo-dot"></span>Round Robin</button>
+      <div id="quantum-wrap" style="display:none;margin-top:0.5rem;">
+        <div class="form-group">
+          <label>Quantum (q)</label>
+          <input type="number" id="quantum" value="2" min="1" max="10">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="s-title">Agregar proceso</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nombre</label>
+          <input type="text" id="pname" value="P1" maxlength="4">
+        </div>
+        <div class="form-group">
+          <label>Prioridad</label>
+          <select id="pprio">
+            <option value="Alta">Alta</option>
+            <option value="Media" selected>Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Llegada</label>
+          <input type="number" id="parrival" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Burst (ms)</label>
+          <input type="number" id="pburst" value="5" min="1" max="20">
+        </div>
+      </div>
+      <button class="btn btn-add" onclick="addProcess()">+ Agregar proceso</button>
+    </div>
+
+    <div>
+      <div class="s-title">Procesos (<span id="proc-count">0</span>)</div>
+      <div class="proc-list" id="proc-list">
+        <div class="empty-msg">Sin procesos</div>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;">
+      <button class="btn btn-run" onclick="startSim()">Ejecutar simulacion</button>
+      <button class="btn btn-reset" onclick="resetAll()">Reiniciar todo</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- ALGO INFO -->
+    <div class="algo-info" id="algo-info">
+      <strong>FCFS — First Come First Served:</strong> Los procesos se atienden en el orden exacto en que llegaron al sistema. Sin interrupciones. Cada proceso ejecuta hasta completarse antes de ceder la CPU al siguiente.
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <button class="ctrl-btn" id="btn-prev" onclick="stepBack()" disabled>Anterior</button>
+      <button class="ctrl-btn primary" id="btn-next" onclick="stepForward()" disabled>Siguiente paso</button>
+      <button class="ctrl-btn" id="btn-auto" onclick="toggleAuto()" disabled>Reproducir</button>
+      <div class="speed-wrap">
+        Velocidad: <input type="range" id="speed" min="200" max="2000" value="800" step="100">
+      </div>
+      <div class="step-info" id="step-info">— Sin simulacion —</div>
+    </div>
+
+    <!-- STATE BOARD -->
+    <div class="state-board">
+      <div class="panel-title">Tablero de estados del proceso</div>
+      <div class="states-grid">
+        <div class="state-col new">
+          <div class="state-col-title">Nuevo</div>
+          <div id="col-new"></div>
+        </div>
+        <div class="state-col ready">
+          <div class="state-col-title">Listo</div>
+          <div id="col-ready"></div>
+        </div>
+        <div class="state-col running">
+          <div class="state-col-title">Ejecutando</div>
+          <div id="col-running"></div>
+        </div>
+        <div class="state-col waiting">
+          <div class="state-col-title">En espera</div>
+          <div id="col-waiting"></div>
+        </div>
+        <div class="state-col terminated">
+          <div class="state-col-title">Terminado</div>
+          <div id="col-terminated"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GANTT -->
+    <div class="gantt-wrap">
+      <div class="panel-title">Diagrama de Gantt</div>
+      <div class="gantt-chart" id="gantt-chart"><div class="empty-msg" style="padding:0.5rem">Ejecuta la simulacion para ver el diagrama</div></div>
+      <div class="gantt-ticks" id="gantt-ticks"></div>
+    </div>
+
+    <!-- LOG + METRICS ROW -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div>
+        <div class="panel-title">Bitacora de eventos</div>
+        <div class="log-wrap" id="log-wrap">
+          <div class="empty-msg">Sin eventos</div>
+        </div>
+      </div>
+      <div>
+        <div class="panel-title">Metricas</div>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="metric-label">T. espera prom.</div><div class="metric-val blue" id="m-wt">—</div></div>
+          <div class="metric-card"><div class="metric-label">T. retorno prom.</div><div class="metric-val green" id="m-tat">—</div></div>
+          <div class="metric-card"><div class="metric-label">Uso CPU</div><div class="metric-val amber" id="m-cpu">—</div></div>
+          <div class="metric-card"><div class="metric-label">Throughput</div><div class="metric-val purple" id="m-tp">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DETAIL TABLE -->
+    <div class="state-board">
+      <div class="panel-title">Tabla de resultados</div>
+      <div style="overflow-x:auto;">
+        <table class="detail-table" id="detail-table">
+          <thead><tr><th>Proceso</th><th>Prioridad</th><th>Llegada</th><th>Burst</th><th>Inicio</th><th>Fin</th><th>T.Retorno</th><th>T.Espera</th><th>Estado</th></tr></thead>
+          <tbody id="detail-body"><tr><td colspan="9" style="text-align:center;color:var(--muted);padding:1rem;">Sin datos</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const COLORS=['#00d4ff','#10b981','#f59e0b','#a78bfa','#f43f5e','#fb923c','#34d399','#60a5fa'];
+const PRIO_COLORS={Alta:'#ef4444',Media:'#f59e0b',Baja:'#64748b'};
+let processes=[], algo='fcfs', simSteps=[], currentStep=-1, autoTimer=null, procCounter=1;
+
+const ALGO_INFO={
+  fcfs:'<strong>FCFS — First Come First Served:</strong> Los procesos se atienden en el orden exacto en que llegaron al sistema. Sin interrupciones. Cada proceso ejecuta hasta completarse antes de ceder la CPU al siguiente.',
+  sjf:'<strong>SJF — Shortest Job First:</strong> De los procesos listos, el planificador siempre elige el que tiene la rafaga de CPU mas corta. Minimiza el tiempo de espera promedio, pero puede causar inanicion en procesos largos.',
+  rr:'<strong>Round Robin:</strong> Cada proceso recibe un maximo de tiempo de CPU llamado quantum. Si no termina, se interrumpe y va al final de la cola de listos, dando turno al siguiente. Garantiza equidad entre todos los procesos.'
+};
+
+function setAlgo(a){
+  algo=a;
+  document.querySelectorAll('.algo-btn').forEach((b,i)=>b.classList.toggle('active',['fcfs','sjf','rr'][i]===a));
+  document.getElementById('quantum-wrap').style.display=a==='rr'?'block':'none';
+  document.getElementById('algo-info').innerHTML=ALGO_INFO[a];
+}
+
+function addProcess(){
+  const name=document.getElementById('pname').value.trim()||('P'+procCounter);
+  const arrival=parseInt(document.getElementById('parrival').value)||0;
+  const burst=parseInt(document.getElementById('pburst').value)||1;
+  const prio=document.getElementById('pprio').value;
+  const color=COLORS[processes.length%COLORS.length];
+  processes.push({id:processes.length,name,arrival,burst,prio,color,rem:burst});
+  procCounter++;
+  document.getElementById('pname').value='P'+procCounter;
+  renderProcList();
+}
+
+function removeProcess(i){processes.splice(i,1);renderProcList();}
+
+function renderProcList(){
+  const el=document.getElementById('proc-list');
+  document.getElementById('proc-count').textContent=processes.length;
+  if(!processes.length){el.innerHTML='<div class="empty-msg">Sin procesos</div>';return;}
+  el.innerHTML=processes.map((p,i)=>`
+    <div class="proc-item">
+      <div class="proc-color" style="background:${p.color}"></div>
+      <div class="proc-info">
+        <div class="proc-name">${p.name}</div>
+        <div class="proc-meta">arr:${p.arrival} burst:${p.burst} ${p.prio}</div>
+      </div>
+      <button class="proc-del" onclick="removeProcess(${i})">x</button>
+    </div>`).join('');
+}
+
+function computeSteps(){
+  const procs=processes.map(p=>({...p,rem:p.burst,state:'new',startTime:-1,endTime:-1}));
+  const steps=[];
+  
+  function snap(time,log,ganttName){
+    steps.push({time,states:procs.map(p=>({...p})),log,ganttName:ganttName||null});
+  }
+
+  if(algo==='fcfs'){
+    const sorted=[...procs].sort((a,b)=>a.arrival-b.arrival);
+    let t=0;
+    snap(t,'Inicio de simulacion FCFS',null);
+    sorted.forEach(p=>{
+      p.state='ready';
+      snap(t,`${p.name} llega al sistema — estado: Listo`,null);
+    });
+    sorted.forEach(p=>{
+      if(t<p.arrival)t=p.arrival;
+      p.state='running';p.startTime=t;
+      snap(t,`${p.name} toma la CPU — ejecutando`,p.name);
+      t+=p.burst;
+      p.rem=0;p.state='terminated';p.endTime=t;
+      snap(t,`${p.name} termino — rafaga completada`,p.name);
+    });
+  } else if(algo==='sjf'){
+    const all=procs.map(p=>({...p}));
+    let t=0,done=0;
+    snap(t,'Inicio de simulacion SJF',null);
+    while(done<all.length){
+      const avail=all.filter(p=>p.arrival<=t&&p.state!=='terminated'&&p.state!=='running');
+      if(!avail.length){t++;continue;}
+      avail.sort((a,b)=>a.rem-b.rem);
+      const cur=avail[0];
+      all.forEach(p=>{if(p.arrival<=t&&p.state==='new'){p.state='ready';}});
+      cur.state='running';if(cur.startTime===-1)cur.startTime=t;
+      snap(t,`${cur.name} seleccionado (burst=${cur.burst}) — ejecutando`,cur.name);
+      t+=cur.rem;cur.rem=0;cur.state='terminated';cur.endTime=t;
+      snap(t,`${cur.name} termino`,cur.name);
+      done++;
+    }
+  } else {
+    const q=parseInt(document.getElementById('quantum').value)||2;
+    const all=procs.map(p=>({...p}));
+    let t=0,queue=[],enqueued=new Set(),done=0;
+    snap(t,'Inicio de simulacion Round Robin (q='+q+')',null);
+    function enq(time){all.forEach(p=>{if(p.arrival<=time&&!enqueued.has(p.id)&&p.state!=='terminated'){queue.push(p);enqueued.add(p.id);p.state='ready';snap(time,`${p.name} entra a cola — estado: Listo`,null);}});}
+    enq(0);
+    let safety=0;
+    while(done<all.length&&safety++<5000){
+      if(!queue.length){t++;enq(t);continue;}
+      const cur=queue.shift();
+      cur.state='running';if(cur.startTime===-1)cur.startTime=t;
+      const run=Math.min(q,cur.rem);
+      snap(t,`${cur.name} ejecuta por ${run}ms (rem=${cur.rem})`,cur.name);
+      t+=run;cur.rem-=run;
+      enq(t);
+      if(cur.rem>0){cur.state='ready';queue.push(cur);snap(t,`${cur.name} interrumpido — regresa a cola`,null);}
+      else{cur.state='terminated';cur.endTime=t;snap(t,`${cur.name} completo`,cur.name);done++;}
+    }
+  }
+  return steps;
+}
+
+function startSim(){
+  if(!processes.length){alert('Agrega al menos un proceso');return;}
+  stopAuto();
+  simSteps=computeSteps();
+  currentStep=-1;
+  document.getElementById('btn-next').disabled=false;
+  document.getElementById('btn-prev').disabled=true;
+  document.getElementById('btn-auto').disabled=false;
+  renderStep(0);
+}
+
+function renderStep(idx){
+  if(idx<0||idx>=simSteps.length)return;
+  currentStep=idx;
+  const step=simSteps[idx];
+  document.getElementById('step-info')`Paso ${idx+1} / ${simSteps.length} — T=${step.time}`;
+  document.getElementById('step-info').textContent=`Paso ${idx+1} / ${simSteps.length} — T=${step.time}`;
+  document.getElementById('btn-prev').disabled=idx===0;
+  document.getElementById('btn-next').disabled=idx>=simSteps.length-1;
+
+  renderBoard(step.states);
+  renderGantt(idx);
+  renderLog(idx);
+  if(idx===simSteps.length-1)renderMetrics(step.states);
+}
+
+function renderBoard(states){
+  const cols={new:[],ready:[],running:[],waiting:[],terminated:[]};
+  states.forEach(p=>{if(cols[p.state])cols[p.state].push(p);});
+  ['new','ready','running','waiting','terminated'].forEach(s=>{
+    const el=document.getElementById('col-'+s);
+    el.innerHTML=cols[s].map(p=>`
+      <div class="proc-card ${s==='running'?'running-card':''}" style="background:${p.color}22;border:1px solid ${p.color}55;color:${p.color}">
+        <div style="font-weight:600">${p.name}</div>
+        <div style="font-size:0.65rem;opacity:0.8">rem:${p.rem}ms · ${p.prio}</div>
+      </div>`).join('')||'';
+  });
+}
+
+function renderGantt(upToIdx){
+  const gantt=[];
+  let lastTime=0;
+  for(let i=1;i<=upToIdx;i++){
+    const s=simSteps[i];
+    if(s.ganttName&&s.time>lastTime){
+      const prev=simSteps[i-1];
+      gantt.push({name:s.ganttName,start:prev.time,end:s.time,color:processes.find(p=>p.name===s.ganttName)?.color||'#888'});
+      lastTime=s.time;
+    }
+  }
+  const el=document.getElementById('gantt-chart');
+  const te=document.getElementById('gantt-ticks');
+  if(!gantt.length){el.innerHTML='<div class="empty-msg" style="padding:0.5rem">Ejecutando...</div>';te.innerHTML='';return;}
+  const maxT=Math.max(...gantt.map(g=>g.end));
+  const unit=Math.max(36,Math.min(80,Math.floor(560/maxT)));
+  el.innerHTML=gantt.map(g=>`<div class="gantt-block" style="width:${(g.end-g.start)*unit}px;background:${g.color}33;border:1px solid ${g.color}88;color:${g.color}">${g.name}</div>`).join('');
+  te.innerHTML=gantt.map(g=>`<div class="gantt-tick" style="width:${(g.end-g.start)*unit}px">${g.start}</div>`).join('')+`<span class="gantt-tick">${maxT}</span>`;
+}
+
+function renderLog(upToIdx){
+  const el=document.getElementById('log-wrap');
+  const entries=simSteps.slice(0,upToIdx+1).map((s,i)=>`
+    <div class="log-entry">
+      <span class="log-time">T=${s.time}</span>
+      <span class="log-msg ${s.ganttName?'run':s.log.includes('termino')?'done':'wait'}">${s.log}</span>
+    </div>`).reverse().join('');
+  el.innerHTML=entries||'<div class="empty-msg">Sin eventos</div>';
+}
+
+function renderMetrics(states){
+  const procs=states.filter(p=>p.endTime>-1);
+  if(!procs.length)return;
+  const tats=procs.map(p=>p.endTime-p.arrival);
+  const wts=procs.map((p,i)=>tats[i]-p.burst);
+  const avgTAT=(tats.reduce((a,b)=>a+b,0)/procs.length).toFixed(2);
+  const avgWT=(wts.reduce((a,b)=>a+b,0)/procs.length).toFixed(2);
+  const maxT=Math.max(...procs.map(p=>p.endTime));
+  const busyT=procs.reduce((a,p)=>a+p.burst,0);
+  const cpu=((busyT/maxT)*100).toFixed(0)+'%';
+  const tp=(procs.length/maxT).toFixed(2);
+  document.getElementById('m-wt').textContent=avgWT;
+  document.getElementById('m-tat').textContent=avgTAT;
+  document.getElementById('m-cpu').textContent=cpu;
+  document.getElementById('m-tp').textContent=tp;
+
+  const tbody=document.getElementById('detail-body');
+  tbody.innerHTML=procs.map(p=>{
+    const tat=p.endTime-p.arrival;
+    const wt=tat-p.burst;
+    return `<tr>
+      <td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span>${p.name}</span></td>
+      <td><span class="badge" style="background:${PRIO_COLORS[p.prio]}22;color:${PRIO_COLORS[p.prio]}">${p.prio}</span></td>
+      <td>${p.arrival}</td><td>${p.burst}</td><td>${p.startTime}</td><td>${p.endTime}</td>
+      <td style="color:var(--accent3)">${tat}</td>
+      <td style="color:var(--warn)">${wt}</td>
+      <td><span class="badge" style="background:#10b98122;color:#10b981">Terminado</span></td>
+    </tr>`;}).join('');
+}
+
+function stepForward(){if(currentStep<simSteps.length-1)renderStep(currentStep+1);}
+function stepBack(){if(currentStep>0)renderStep(currentStep-1);}
+
+let autoRunning=false;
+function toggleAuto(){
+  if(autoRunning){stopAuto();}
+  else{
+    autoRunning=true;
+    document.getElementById('btn-auto').textContent='Pausar';
+    autoTimer=setInterval(()=>{
+      if(currentStep>=simSteps.length-1){stopAuto();return;}
+      stepForward();
+    },parseInt(document.getElementById('speed').value)||800);
+  }
+}
+function stopAuto(){
+  autoRunning=false;
+  clearInterval(autoTimer);
+  document.getElementById('btn-auto').textContent='Reproducir';
+}
+
+function resetAll(){
+  stopAuto();
+  simSteps=[];currentStep=-1;
+  document.getElementById('btn-next').disabled=true;
+  document.getElementById('btn-prev').disabled=true;
+  document.getElementById('btn-auto').disabled=true;
+  document.getElementById('step-info').textContent='— Sin simulacion —';
+  ['new','ready','running','waiting','terminated'].forEach(s=>document.getElementById('col-'+s).innerHTML='');
+  document.getElementById('gantt-chart').innerHTML='<div class="empty-msg" style="padding:0.5rem">Ejecuta la simulacion para ver el diagrama</div>';
+  document.getElementById('gantt-ticks').innerHTML='';
+  document.getElementById('log-wrap').innerHTML='<div class="empty-msg">Sin eventos</div>';
+  document.getElementById('m-wt').textContent='—';
+  document.getElementById('m-tat').textContent='—';
+  document.getElementById('m-cpu').textContent='—';
+  document.getElementById('m-tp').textContent='—';
+  document.getElementById('detail-body').innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:1rem;">Sin datos</td></tr>';
+  processes=[];procCounter=1;
+  document.getElementById('pname').value='P1';
+  renderProcList();
+}
+
+/* Load defaults */
+[{name:'P1',arrival:0,burst:5,prio:'Alta'},{name:'P2',arrival:1,burst:3,prio:'Media'},{name:'P3',arrival:2,burst:8,prio:'Baja'},{name:'P4',arrival:3,burst:2,prio:'Alta'}].forEach((p,i)=>{
+  processes.push({...p,id:i,color:COLORS[i],rem:p.burst});
+  procCounter=i+2;
+});
+document.getElementById('pname').value='P'+procCounter;
+renderProcList();
+</script>
+</body>
+</html>
